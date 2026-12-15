@@ -4,6 +4,7 @@ import argparse
 import datetime
 import json
 import logging
+import math
 import os
 import pathlib
 import ssl
@@ -124,6 +125,14 @@ def process_query(uuid, metric_name, query, raw_data):
                 metadata = result["metric"]
                 metadata["query"] = query
                 iso_timestamp = get_iso_timestamp(data_point[0])
+                value = float(data_point[1])
+                if not math.isfinite(value):
+                    logging.warning(
+                        "Skipping non-finite value %s for metric %s",
+                        data_point[1],
+                        metric_name,
+                    )
+                    continue
                 clean_data.append(
                     {
                         "uuid": uuid,
@@ -131,7 +140,7 @@ def process_query(uuid, metric_name, query, raw_data):
                         "data_type": "datapoint",
                         "iso_timestamp": iso_timestamp,
                         "unix_timestamp": data_point[0],
-                        "value": float(data_point[1]),
+                        "value": value,
                         "metadata": metadata,
                     }
                 )
